@@ -1,30 +1,68 @@
-# TDS-PROJECT 2 : AUTOLYSIS PROJECT
+# LLM Automated EDA
 
-## Overview
+Explores a CSV file and writes a short report with tables and charts. A language model can choose which analyses to run, or you can use the standard set without one.
 
-The **AutoLysis Project** is an automated data analysis tool designed to simplify data exploration and generate meaningful insights from CSV datasets. This project leverages AI (through an AI Proxy) to perform various data analyses, including outlier detection, correlation analysis, regression analysis, and more, without the need for manual intervention.
+![Correlation heatmap from the example report](examples/penguins/04-correlation.png)
 
-## Features
+See the [example report](examples/penguins/report.md) on 344 penguins.
 
-- **Automated Data Analysis**: Performs outlier detection, correlation analysis, regression analysis, time series analysis, cluster analysis, and more.
-- **Visualization Generation**: Automatically generates and saves visualizations (charts, graphs) in PNG format.
-- **Dynamic Python Code Generation**: Uses an AI Proxy to generate Python code for different analyses based on the dataset structure.
-- **Report Generation**: Produces a narrative report of the analysis and insights, saved as a `README.md` file.
+## How it works
 
-## Prerequisites
+1. The file is loaded, and the overview, number summary and missing values are measured on every row.
+2. The model gets a summary of the columns and returns a plan in JSON.
+3. The plan is checked. Steps that do not fit the data are skipped, and an invalid plan is replaced by the standard one.
+4. The chosen analyses run, and the results go into `report.md`.
 
-Before running the project, ensure the following prerequisites are met:
+The model can choose from correlation, outliers, histograms, category counts and group comparisons. It never writes code, and it does not calculate or describe the results.
 
-- **Python 3.6+**
-- Required Python libraries:
-  - `numpy`
-  - `pandas`
-  - `matplotlib`
-  - `seaborn`
-  - `requests`
-  - `statsmodels`
+## What is sent to the model
 
-These libraries can be installed using the following command:
+For each column: its name, type, share of missing values, number of different values and, for numbers, the minimum, median and maximum. Rows and text values are not sent. With `--no-llm`, nothing is sent.
+
+## Run it
+
+You need Python 3.12 or later.
 
 ```bash
-pip install numpy pandas matplotlib seaborn requests statsmodels chardet
+git clone https://github.com/bayesed-opinion/llm-automated-eda.git
+cd llm-automated-eda
+pip install -r requirements.txt
+python -m eda examples/penguins.csv --out report/ --no-llm
+```
+
+To let a model choose the analyses, set these variables and leave out `--no-llm`:
+
+| Variable | Meaning |
+| --- | --- |
+| `LLM_API_KEY` | Your key |
+| `LLM_MODEL` | Model name, `gpt-4o-mini` by default |
+| `LLM_API_URL` | Address of any service with OpenAI's chat completions format. The default is OpenAI |
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use a stand-in for the model.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `eda/plan.py` | The analyses a plan may contain, and the checks |
+| `eda/analyses.py` | The analyses and charts |
+| `eda/llm.py` | The request to the model |
+| `eda/report.py` | Writes the report |
+| `examples/` | Example data and reports |
+
+## Limitations
+
+- It reads CSV files that fit in memory.
+- Dates are treated as text.
+- Numeric ids are analysed like any other number unless the model leaves them out.
+
+## Licence
+
+[MIT](LICENSE)
